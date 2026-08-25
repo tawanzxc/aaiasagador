@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FIFA World Rankings Analytics Dashboard</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        fifa: {
+                            blue: '#0284c7',
+                            gold: '#f59e0b',
+                            dark: '#0f172a',
+                            card: '#1e293b',
+                            accent: '#3b82f6',
+                            emerald: '#10b981',
+                            rose: '#f43f5e'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0b0f19;
+            color: #f3f4f6;
+        }
+        .glass-card {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .glass-card:hover {
+            border-color: rgba(59, 130, 246, 0.3);
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-[#0b0f19] text-slate-100 pb-12">
+
+    <header class="sticky top-0 z-40 bg-[#0f172a]/90 backdrop-blur-md border-b border-slate-800 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-emerald-500 flex items-center justify-center shadow-lg shadow-blue-500/20">
+                    <i class="fa-solid font-bold text-white text-xl fa-trophy"></i>
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-lg sm:text-xl tracking-tight bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent">
+                        FIFA Ranking Analytics
+                    </h1>
+                    <p class="text-xs text-slate-400 font-medium hidden sm:block">Global Men's National Football Team Ratings & Insights</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-3">
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 mr-1.5 animate-pulse"></span>
+                    211 Nations Tracked
+                </span>
+                <button onclick="exportCSV()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors flex items-center gap-2">
+                    <i class="fa-solid fa-download"></i>
+                    <span class="hidden sm:inline">Export CSV</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            
+            <!-- KPI 1: Total Teams -->
+            <div class="glass-card rounded-2xl p-4 transition-all duration-300">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Teams</p>
+                        <h3 class="text-2xl font-bold mt-1 text-white" id="kpi-total-teams">211</h3>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                        <i class="fa-solid fa-globe text-lg"></i>
+                    </div>
+                </div>
+                <div class="mt-3 flex items-center text-xs text-slate-400">
+                    <span class="text-blue-400 font-medium mr-1">6 FIFA</span> Confederations
+                </div>
+            </div>
+
+            <!-- KPI 2: Top Ranked Team -->
+            <div class="glass-card rounded-2xl p-4 transition-all duration-300">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">World #1 Leader</p>
+                        <h3 class="text-2xl font-bold mt-1 text-emerald-400" id="kpi-top-team">Brazil</h3>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                        <i class="fa-solid fa-crown text-lg"></i>
+                    </div>
+                </div>
+                <div class="mt-3 flex items-center text-xs text-slate-400">
+                    <span class="text-emerald-400 font-semibold mr-1" id="kpi-top-pts">1,841.30</span> Rating Points
+                </div>
+            </div>
+
+            <!-- KPI 3: Dominant Confederation -->
+            <div class="glass-card rounded-2xl p-4 transition-all duration-300">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Top Confed</p>
+                        <h3 class="text-2xl font-bold mt-1 text-sky-400">UEFA</h3>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-sky-500/10 text-sky-400 border border-sky-500/20">
+                        <i class="fa-solid fa-shield-halved text-lg"></i>
+                    </div>
+                </div>
+                <div class="mt-3 flex items-center text-xs text-slate-400">
+                    <span class="text-sky-400 font-medium mr-1">25 of Top 50</span> Teams (50%)
+                </div>
+            </div>
+
+            <!-- KPI 4: Biggest Rank Riser -->
+            <div class="glass-card rounded-2xl p-4 transition-all duration-300">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Biggest Riser</p>
+                        <h3 class="text-2xl font-bold mt-1 text-indigo-400">Croatia</h3>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                        <i class="fa-solid fa-arrow-trend-up text-lg"></i>
+                    </div>
+                </div>
+                <div class="mt-3 flex items-center text-xs text-emerald-400 font-semibold">
+                    <i class="fa-solid fa-arrow-up mr-1 text-[10px]"></i> +3 Rank Positions (#15 → #12)
+                </div>
+            </div>
+
+            <!-- KPI 5: Avg Rating Points -->
+            <div class="glass-card rounded-2xl p-4 transition-all duration-300">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Average Points</p>
+                        <h3 class="text-2xl font-bold mt-1 text-amber-400" id="kpi-avg-pts">1,215.4</h3>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                        <i class="fa-solid fa-chart-line text-lg"></i>
+                    </div>
+                </div>
+                <div class="mt-3 flex items-center text-xs text-slate-400">
+                    <span class="text-amber-400 font-medium mr-1">Range:</span> 762 - 1,841 Pts
+                </div>
+            </div>
+
+        </div>
+
+        <div class="glass-card rounded-2xl p-4 space-y-3">
+            <div class="flex flex-col md:flex-row gap-3 items-center justify-between">
+                <!-- Search Input -->
+                <div class="relative w-full md:w-72">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                    <input type="text" id="searchInput" placeholder="Search team or code (e.g. BRA, Japan)..."
+                           onkeyup="applyFilters()"
+                           class="w-full bg-slate-900/80 text-xs text-slate-100 pl-9 pr-3 py-2.5 rounded-xl border border-slate-700/80 focus:outline-none focus:border-blue-500 transition-colors placeholder:text-slate-500">
+                </div>
+
+                <!-- Dropdown Filters -->
+                <div class="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
+                    <!-- Confederation Filter -->
+                    <select id="confedFilter" onchange="applyFilters()" class="bg-slate-900/80 text-xs text-slate-200 px-3 py-2.5 rounded-xl border border-slate-700/80 focus:outline-none focus:border-blue-500 transition-colors">
+                        <option value="ALL">All Confederations</option>
+                        <option value="UEFA">UEFA (Europe)</option>
+                        <option value="CONMEBOL">CONMEBOL (S. America)</option>
+                        <option value="CAF">CAF (Africa)</option>
+                        <option value="AFC">AFC (Asia)</option>
+                        <option value="CONCACAF">CONCACAF (N. America)</option>
+                        <option value="OFC">OFC (Oceania)</option>
+                    </select>
+
+                    <!-- Rank Tier Filter -->
+                    <select id="tierFilter" onchange="applyFilters()" class="bg-slate-900/80 text-xs text-slate-200 px-3 py-2.5 rounded-xl border border-slate-700/80 focus:outline-none focus:border-blue-500 transition-colors">
+                        <option value="ALL">All Ranks (1 - 211)</option>
+                        <option value="10">Top 10 Only</option>
+                        <option value="30">Top 30 Tiers</option>
+                        <option value="50">Top 50 Tiers</option>
+                        <option value="100">Top 100 Tiers</option>
+                    </select>
+
+                    <!-- Rank Movement Filter -->
+                    <select id="trendFilter" onchange="applyFilters()" class="bg-slate-900/80 text-xs text-slate-200 px-3 py-2.5 rounded-xl border border-slate-700/80 focus:outline-none focus:border-blue-500 transition-colors">
+                        <option value="ALL">All Movements</option>
+                        <option value="UP">Rank Risers (▲ Gainers)</option>
+                        <option value="DOWN">Rank Fallers (▼ Drops)</option>
+                        <option value="SAME">Static Rank (= Same)</option>
+                    </select>
+
+                    <!-- Reset Button -->
+                    <button onclick="resetFilters()" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-300 border border-slate-700 transition-colors flex items-center gap-1.5">
+                        <i class="fa-solid fa-rotate-left"></i>
+                        <span>Reset</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+            <!-- Chart 1: Donut Chart - Confederation Share -->
+            <div class="lg:col-span-4 glass-card rounded-2xl p-5 flex flex-col">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h3 class="font-bold text-sm text-slate-100 flex items-center gap-2">
+                            <i class="fa-solid fa-chart-pie text-blue-400"></i>
+                            Confederation Share
+                        </h3>
+                        <p class="text-xs text-slate-400 mt-0.5">Distribution across selected teams</p>
+                    </div>
+                </div>
+                <div class="relative flex-1 min-h-[240px] flex items-center justify-center">
+                    <canvas id="confedDonutChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Chart 2: Horizontal Bar - Top Teams -->
+            <div class="lg:col-span-8 glass-card rounded-2xl p-5 flex flex-col">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h3 class="font-bold text-sm text-slate-100 flex items-center gap-2">
+                            <i class="fa-solid fa-ranking-star text-emerald-400"></i>
+                            Top Team Ratings & Points Benchmark
+                        </h3>
+                        <p class="text-xs text-slate-400 mt-0.5">Comparing point scores for highest ranked national teams</p>
+                    </div>
+                    <span class="text-xs px-2.5 py-1 rounded-md bg-slate-800 text-slate-300 font-mono border border-slate-700">Points Range</span>
+                </div>
+                <div class="relative flex-1 min-h-[240px]">
+                    <canvas id="topTeamsBarChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Chart 3: Dual-Axis Combo Chart -->
+            <div class="lg:col-span-7 glass-card rounded-2xl p-5 flex flex-col">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h3 class="font-bold text-sm text-slate-100 flex items-center gap-2">
+                            <i class="fa-solid fa-chart-column text-sky-400"></i>
+                            Confederation Strength vs Member Count
+                        </h3>
+                        <p class="text-xs text-slate-400 mt-0.5">Dual-axis comparison of average ranking points & team count</p>
+                    </div>
+                </div>
+                <div class="relative flex-1 min-h-[250px]">
+                    <canvas id="comboConfedChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Chart 4: Diverging Bar Chart - Movers -->
+            <div class="lg:col-span-5 glass-card rounded-2xl p-5 flex flex-col">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h3 class="font-bold text-sm text-slate-100 flex items-center gap-2">
+                            <i class="fa-solid fa-arrows-up-down text-indigo-400"></i>
+                            Largest Rank Changes
+                        </h3>
+                        <p class="text-xs text-slate-400 mt-0.5">Position shifts (+ Up / - Down)</p>
+                    </div>
+                </div>
+                <div class="relative flex-1 min-h-[250px]">
+                    <canvas id="moversChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Chart 5: Points Range Histogram -->
+            <div class="lg:col-span-12 glass-card rounded-2xl p-5 flex flex-col">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h3 class="font-bold text-sm text-slate-100 flex items-center gap-2">
+                            <i class="fa-solid fa-chart-area text-amber-400"></i>
+                            Points Distribution Spectrum (Histogram)
+                        </h3>
+                        <p class="text-xs text-slate-400 mt-0.5">Number of teams clustered into rating point bands</p>
+                    </div>
+                </div>
+                <div class="relative flex-1 h-[220px]">
+                    <canvas id="histogramChart"></canvas>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="glass-card rounded-2xl p-5 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
+                <div>
+                    <h3 class="font-bold text-base text-slate-100 flex items-center gap-2">
+                        <i class="fa-solid fa-table-list text-emerald-400"></i>
+                        Complete FIFA World Rankings Directory
+                    </h3>
+                    <p class="text-xs text-slate-400 mt-0.5">Click any row to inspect deep analytical breakdown for that national team</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span class="text-xs text-slate-400" id="tableRecordCount">Showing 1 - 25 of 211 teams</span>
+                </div>
+            </div>
+
+            <!-- Table Container -->
+            <div class="overflow-x-auto rounded-xl border border-slate-800">
+                <table class="w-full text-left text-xs text-slate-300">
+                    <thead class="bg-slate-900/90 text-slate-400 uppercase tracking-wider text-[11px] border-b border-slate-800">
+                        <tr>
+                            <th scope="col" class="py-3 px-4 font-semibold cursor-pointer hover:text-white" onclick="sortTable('rank')">
+                                Rank <i class="fa-solid fa-sort text-[10px] ml-1 opacity-50"></i>
+                            </th>
+                            <th scope="col" class="py-3 px-4 font-semibold cursor-pointer hover:text-white" onclick="sortTable('team')">
+                                Team / Nation <i class="fa-solid fa-sort text-[10px] ml-1 opacity-50"></i>
+                            </th>
+                            <th scope="col" class="py-3 px-4 font-semibold">Code</th>
+                            <th scope="col" class="py-3 px-4 font-semibold cursor-pointer hover:text-white" onclick="sortTable('association')">
+                                Confed <i class="fa-solid fa-sort text-[10px] ml-1 opacity-50"></i>
+                            </th>
+                            <th scope="col" class="py-3 px-4 font-semibold cursor-pointer hover:text-white" onclick="sortTable('points')">
+                                Current Points <i class="fa-solid fa-sort text-[10px] ml-1 opacity-50"></i>
+                            </th>
+                            <th scope="col" class="py-3 px-4 font-semibold">Previous Pts</th>
+                            <th scope="col" class="py-3 px-4 font-semibold cursor-pointer hover:text-white" onclick="sortTable('pt_delta')">
+                                Point Change <i class="fa-solid fa-sort text-[10px] ml-1 opacity-50"></i>
+                            </th>
+                            <th scope="col" class="py-3 px-4 font-semibold cursor-pointer hover:text-white" onclick="sortTable('rank_delta')">
+                                Rank Shift <i class="fa-solid fa-sort text-[10px] ml-1 opacity-50"></i>
+                            </th>
+                            <th scope="col" class="py-3 px-4 font-semibold text-right">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody" class="divide-y divide-slate-800/60 bg-slate-900/30">
+                        <!-- Dynamic Rows injected via JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination Bar -->
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
+                <div class="flex items-center gap-2 text-xs text-slate-400">
+                    <span>Rows per page:</span>
+                    <select id="pageSizeSelect" onchange="changePageSize()" class="bg-slate-900 text-slate-300 px-2 py-1 rounded border border-slate-700 text-xs">
+                        <option value="15">15</option>
+                        <option value="25" selected>25</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                    </select>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <button id="prevBtn" onclick="prevPage()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-medium border border-slate-700">
+                        <i class="fa-solid fa-chevron-left mr-1"></i> Prev
+                    </button>
+                    <span id="pageIndicator" class="text-xs font-medium text-slate-300 px-3">Page 1 of 9</span>
+                    <button id="nextBtn" onclick="nextPage()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-medium border border-slate-700">
+                        Next <i class="fa-solid fa-chevron-right ml-1"></i>
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <div id="teamModal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-card rounded-2xl w-full max-w-lg overflow-hidden border border-slate-700 shadow-2xl animate-in fade-in zoom-in duration-200">
+            <!-- Modal Header -->
+            <div class="p-5 border-b border-slate-800 flex items-center justify-between bg-slate-900/80">
+                <div class="flex items-center space-x-3">
+                    <div id="modalConfedBadge" class="w-10 h-10 rounded-xl bg-blue-500/20 border border-blue-500/30 flex items-center justify-center font-bold text-blue-400 text-sm">
+                        BRA
+                    </div>
+                    <div>
+                        <h3 id="modalTeamName" class="font-extrabold text-lg text-white">Brazil</h3>
+                        <p id="modalConfedName" class="text-xs text-slate-400">CONMEBOL Association</p>
+                    </div>
+                </div>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-white p-2 rounded-lg hover:bg-slate-800 text-base">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <!-- Modal Body -->
+            <div class="p-6 space-y-4">
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-slate-900/80 p-3.5 rounded-xl border border-slate-800">
+                        <p class="text-[11px] font-semibold text-slate-400 uppercase">Current FIFA Rank</p>
+                        <p id="modalRank" class="text-2xl font-bold text-emerald-400 mt-0.5">#1</p>
+                        <p id="modalPrevRank" class="text-[11px] text-slate-400 mt-1">Previous: #1</p>
+                    </div>
+
+                    <div class="bg-slate-900/80 p-3.5 rounded-xl border border-slate-800">
+                        <p class="text-[11px] font-semibold text-slate-400 uppercase">Ranking Points</p>
+                        <p id="modalPoints" class="text-2xl font-bold text-white mt-0.5">1,841.30</p>
+                        <p id="modalPrevPoints" class="text-[11px] text-slate-400 mt-1">Previous: 1,837.56</p>
+                    </div>
+                </div>
+
+                <!-- Deep Stats Grid -->
+                <div class="space-y-2 bg-slate-900/40 p-4 rounded-xl border border-slate-800 text-xs">
+                    <div class="flex justify-between py-1 border-b border-slate-800/50">
+                        <span class="text-slate-400">Point Change:</span>
+                        <span id="modalPtChange" class="font-semibold text-emerald-400">+3.74 pts</span>
+                    </div>
+                    <div class="flex justify-between py-1 border-b border-slate-800/50">
+                        <span class="text-slate-400">Rank Position Movement:</span>
+                        <span id="modalRankMovement" class="font-semibold text-slate-200">No Change (=)</span>
+                    </div>
+                    <div class="flex justify-between py-1 border-b border-slate-800/50">
+                        <span class="text-slate-400">Confederation Rank:</span>
+                        <span id="modalConfedRank" class="font-semibold text-sky-400">#1 in CONMEBOL</span>
+                    </div>
+                    <div class="flex justify-between py-1">
+                        <span class="text-slate-400">Rating Share vs #1 Brazil:</span>
+                        <span id="modalRatingPct" class="font-semibold text-amber-400">100.0%</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-4 bg-slate-900/90 border-t border-slate-800 text-right">
+                <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-lg shadow-blue-600/30">
+                    Done
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const rawFifaData = [
+            {team:"Brazil", code:"BRA", association:"CONMEBOL", rank:1, previous_rank:1, points:1841.3, previous_points:1837.56},
+            {team:"Belgium", code:"BEL", association:"UEFA", rank:2, previous_rank:2, points:1816.71, previous_points:1821.92},
+            {team:"Argentina", code:"ARG", association:"CONMEBOL", rank:3, previous_rank:3, points:1773.88, previous_points:1770.65},
+            {team:"France", code:"FRA", association:"UEFA", rank:4, previous_rank:4, points:1759.78, previous_points:1764.85},
+            {team:"England", code:"ENG", association:"UEFA", rank:5, previous_rank:5, points:1728.47, previous_points:1737.46},
+            {team:"Italy", code:"ITA", association:"UEFA", rank:6, previous_rank:7, points:1726.14, previous_points:1713.86},
+            {team:"Spain", code:"ESP", association:"UEFA", rank:7, previous_rank:6, points:1715.22, previous_points:1716.93},
+            {team:"Netherlands", code:"NED", association:"UEFA", rank:8, previous_rank:8, points:1694.51, previous_points:1679.41},
+            {team:"Portugal", code:"POR", association:"UEFA", rank:9, previous_rank:9, points:1676.56, previous_points:1678.65},
+            {team:"Denmark", code:"DEN", association:"UEFA", rank:10, previous_rank:10, points:1666.57, previous_points:1665.47},
+            {team:"Germany", code:"GER", association:"UEFA", rank:11, previous_rank:11, points:1650.21, previous_points:1658.96},
+            {team:"Croatia", code:"CRO", association:"UEFA", rank:12, previous_rank:15, points:1645.64, previous_points:1632.15},
+            {team:"Mexico", code:"MEX", association:"CONCACAF", rank:13, previous_rank:12, points:1644.89, previous_points:1649.57},
+            {team:"Uruguay", code:"URU", association:"CONMEBOL", rank:14, previous_rank:13, points:1638.71, previous_points:1640.95},
+            {team:"Switzerland", code:"SUI", association:"UEFA", rank:15, previous_rank:16, points:1635.92, previous_points:1621.43},
+            {team:"USA", code:"USA", association:"CONCACAF", rank:16, previous_rank:14, points:1627.48, previous_points:1635.01},
+            {team:"Colombia", code:"COL", association:"CONMEBOL", rank:17, previous_rank:17, points:1611.04, previous_points:1604.07},
+            {team:"Senegal", code:"SEN", association:"CAF", rank:18, previous_rank:18, points:1584.38, previous_points:1584.59},
+            {team:"Wales", code:"WAL", association:"UEFA", rank:19, previous_rank:19, points:1569.82, previous_points:1582.13},
+            {team:"IR Iran", code:"IRN", association:"AFC", rank:20, previous_rank:22, points:1564.61, previous_points:1558.64},
+            {team:"Serbia", code:"SRB", association:"UEFA", rank:21, previous_rank:25, points:1563.62, previous_points:1549.53},
+            {team:"Morocco", code:"MAR", association:"CAF", rank:22, previous_rank:23, points:1563.5, previous_points:1558.35},
+            {team:"Peru", code:"PER", association:"CONMEBOL", rank:23, previous_rank:21, points:1561.01, previous_points:1562.24},
+            {team:"Japan", code:"JPN", association:"AFC", rank:24, previous_rank:24, points:1559.54, previous_points:1554.69},
+            {team:"Sweden", code:"SWE", association:"UEFA", rank:25, previous_rank:20, points:1553.33, previous_points:1563.44},
+            {team:"Poland", code:"POL", association:"UEFA", rank:26, previous_rank:26, points:1548.59, previous_points:1546.18},
+            {team:"Ukraine", code:"UKR", association:"UEFA", rank:27, previous_rank:27, points:1536.99, previous_points:1542.79},
+            {team:"Korea Republic", code:"KOR", association:"AFC", rank:28, previous_rank:28, points:1530.3, previous_points:1526.02},
+            {team:"Chile", code:"CHI", association:"CONMEBOL", rank:29, previous_rank:29, points:1509.61, previous_points:1514.86},
+            {team:"Tunisia", code:"TUN", association:"CAF", rank:30, previous_rank:30, points:1507.54, previous_points:1507.86},
+            {team:"Costa Rica", code:"CRC", association:"CONCACAF", rank:31, previous_rank:34, points:1503.59, previous_points:1500.06},
+            {team:"Nigeria", code:"NGA", association:"CAF", rank:32, previous_rank:31, points:1498.47, previous_points:1504.7},
+            {team:"Russia", code:"RUS", association:"UEFA", rank:33, previous_rank:35, points:1496.11, previous_points:1493.42},
+            {team:"Austria", code:"AUT", association:"UEFA", rank:34, previous_rank:33, points:1492.95, previous_points:1502.47},
+            {team:"Czechia", code:"CZE", association:"UEFA", rank:35, previous_rank:32, points:1492.21, previous_points:1502.9},
+            {team:"Hungary", code:"HUN", association:"UEFA", rank:36, previous_rank:37, points:1492.2, previous_points:1486.76},
+            {team:"Algeria", code:"ALG", association:"CAF", rank:37, previous_rank:41, points:1489.1, previous_points:1480.59},
+            {team:"Australia", code:"AUS", association:"AFC", rank:38, previous_rank:39, points:1488.72, previous_points:1483.73},
+            {team:"Egypt", code:"EGY", association:"CAF", rank:39, previous_rank:40, points:1486.44, previous_points:1482.63},
+            {team:"Scotland", code:"SCO", association:"UEFA", rank:40, previous_rank:45, points:1479.53, previous_points:1462.96},
+            {team:"Canada", code:"CAN", association:"CONCACAF", rank:41, previous_rank:43, points:1475.0, previous_points:1473.82},
+            {team:"Norway", code:"NOR", association:"UEFA", rank:42, previous_rank:36, points:1473.04, previous_points:1488.57},
+            {team:"Cameroon", code:"CMR", association:"CAF", rank:43, previous_rank:38, points:1471.44, previous_points:1484.95},
+            {team:"Ecuador", code:"ECU", association:"CONMEBOL", rank:44, previous_rank:44, points:1464.39, previous_points:1463.74},
+            {team:"Türkiye", code:"TUR", association:"UEFA", rank:45, previous_rank:42, points:1460.14, previous_points:1475.13},
+            {team:"Mali", code:"MLI", association:"CAF", rank:46, previous_rank:46, points:1448.85, previous_points:1442.88},
+            {team:"Paraguay", code:"PAR", association:"CONMEBOL", rank:47, previous_rank:50, points:1448.77, previous_points:1440.13},
+            {team:"Côte d'Ivoire", code:"CIV", association:"CAF", rank:48, previous_rank:52, points:1443.06, previous_points:1435.91},
+            {team:"Republic of Ireland", code:"IRL", association:"UEFA", rank:49, previous_rank:47, points:1440.19, previous_points:1442.48},
+            {team:"Qatar", code:"QAT", association:"AFC", rank:50, previous_rank:48, points:1439.89, previous_points:1441.97},
+            {team:"Saudi Arabia", code:"KSA", association:"AFC", rank:51, previous_rank:53, points:1437.78, previous_points:1435.74},
+            {team:"Greece", code:"GRE", association:"UEFA", rank:52, previous_rank:49, points:1437.6, previous_points:1441.45},
+            {team:"Romania", code:"ROU", association:"UEFA", rank:53, previous_rank:54, points:1434.68, previous_points:1427.84},
+            {team:"Burkina Faso", code:"BFA", association:"CAF", rank:54, previous_rank:55, points:1432.25, previous_points:1425.64},
+            {team:"Slovakia", code:"SVK", association:"UEFA", rank:55, previous_rank:51, points:1425.59, previous_points:1439.99},
+            {team:"Finland", code:"FIN", association:"UEFA", rank:56, previous_rank:59, points:1405.6, previous_points:1398.41},
+            {team:"Venezuela", code:"VEN", association:"CONMEBOL", rank:57, previous_rank:56, points:1404.37, previous_points:1405.17},
+            {team:"Bosnia and Herzegovina", code:"BIH", association:"UEFA", rank:58, previous_rank:57, points:1403.51, previous_points:1403.98},
+            {team:"Northern Ireland", code:"NIR", association:"UEFA", rank:59, previous_rank:58, points:1396.55, previous_points:1399.1},
+            {team:"Panama", code:"PAN", association:"CONCACAF", rank:60, previous_rank:61, points:1393.28, previous_points:1389.27},
+            {team:"Ghana", code:"GHA", association:"CAF", rank:61, previous_rank:60, points:1393.0, previous_points:1393.47},
+            {team:"Iceland", code:"ISL", association:"UEFA", rank:62, previous_rank:63, points:1384.41, previous_points:1379.61},
+            {team:"Slovenia", code:"SVN", association:"UEFA", rank:63, previous_rank:65, points:1384.04, previous_points:1372.48},
+            {team:"Jamaica", code:"JAM", association:"CONCACAF", rank:64, previous_rank:62, points:1378.86, previous_points:1382.06},
+            {team:"North Macedonia", code:"MKD", association:"UEFA", rank:65, previous_rank:64, points:1358.51, previous_points:1375.2},
+            {team:"Albania", code:"ALB", association:"UEFA", rank:66, previous_rank:66, points:1354.11, previous_points:1361.81},
+            {team:"South Africa", code:"RSA", association:"CAF", rank:67, previous_rank:68, points:1349.59, previous_points:1350.55},
+            {team:"Iraq", code:"IRQ", association:"AFC", rank:68, previous_rank:70, points:1343.01, previous_points:1338.91},
+            {team:"Montenegro", code:"MNE", association:"UEFA", rank:69, previous_rank:67, points:1341.03, previous_points:1354.59},
+            {team:"United Arab Emirates", code:"UAE", association:"AFC", rank:70, previous_rank:69, points:1337.57, previous_points:1346.09},
+            {team:"Cabo Verde", code:"CPV", association:"CAF", rank:71, previous_rank:73, points:1336.05, previous_points:1331.46},
+            {team:"Bulgaria", code:"BUL", association:"UEFA", rank:72, previous_rank:74, points:1335.36, previous_points:1325.16},
+            {team:"Congo DR", code:"COD", association:"CAF", rank:73, previous_rank:72, points:1333.92, previous_points:1332.84},
+            {team:"El Salvador", code:"SLV", association:"CONCACAF", rank:74, previous_rank:71, points:1330.51, previous_points:1333.48},
+            {team:"Oman", code:"OMA", association:"AFC", rank:75, previous_rank:75, points:1320.29, previous_points:1323.03},
+            {team:"Israel", code:"ISR", association:"UEFA", rank:76, previous_rank:76, points:1316.55, previous_points:1316.35},
+            {team:"Uzbekistan", code:"UZB", association:"AFC", rank:77, previous_rank:77, points:1309.98, previous_points:1306.63},
+            {team:"Georgia", code:"GEO", association:"UEFA", rank:78, previous_rank:82, points:1307.34, previous_points:1296.46},
+            {team:"China PR", code:"CHN", association:"AFC", rank:79, previous_rank:78, points:1305.06, previous_points:1305.06},
+            {team:"Honduras", code:"HON", association:"CONCACAF", rank:80, previous_rank:80, points:1301.98, previous_points:1299.69},
+            {team:"Gabon", code:"GAB", association:"CAF", rank:81, previous_rank:79, points:1301.84, previous_points:1301.84},
+            {team:"Bolivia", code:"BOL", association:"CONMEBOL", rank:82, previous_rank:81, points:1296.28, previous_points:1298.81},
+            {team:"Guinea", code:"GUI", association:"CAF", rank:83, previous_rank:83, points:1290.47, previous_points:1294.89},
+            {team:"Jordan", code:"JOR", association:"AFC", rank:84, previous_rank:86, points:1289.99, previous_points:1279.74},
+            {team:"Bahrain", code:"BHR", association:"AFC", rank:85, previous_rank:85, points:1280.64, previous_points:1289.25},
+            {team:"Curaçao", code:"CUW", association:"CONCACAF", rank:86, previous_rank:84, points:1278.64, previous_points:1293.35},
+            {team:"Haiti", code:"HAI", association:"CONCACAF", rank:87, previous_rank:88, points:1269.07, previous_points:1269.07},
+            {team:"Zambia", code:"ZAM", association:"CAF", rank:88, previous_rank:87, points:1267.41, previous_points:1270.8},
+            {team:"Uganda", code:"UGA", association:"CAF", rank:89, previous_rank:90, points:1260.69, previous_points:1264.56},
+            {team:"Syria", code:"SYR", association:"AFC", rank:90, previous_rank:89, points:1255.92, previous_points:1265.03},
+            {team:"Benin", code:"BEN", association:"CAF", rank:91, previous_rank:91, points:1247.47, previous_points:1258.71},
+            {team:"Luxembourg", code:"LUX", association:"UEFA", rank:92, previous_rank:93, points:1243.8, previous_points:1235.36},
+            {team:"Armenia", code:"ARM", association:"UEFA", rank:93, previous_rank:92, points:1233.93, previous_points:1242.42},
+            {team:"Palestine", code:"PLE", association:"AFC", rank:94, previous_rank:94, points:1233.72, previous_points:1233.72},
+            {team:"Kyrgyz Republic", code:"KGZ", association:"AFC", rank:95, previous_rank:95, points:1230.22, previous_points:1232.91},
+            {team:"Vietnam", code:"VIE", association:"AFC", rank:96, previous_rank:97, points:1226.65, previous_points:1218.84},
+            {team:"Belarus", code:"BLR", association:"UEFA", rank:97, previous_rank:96, points:1221.06, previous_points:1226.55},
+            {team:"Equatorial Guinea", code:"EQG", association:"CAF", rank:98, previous_rank:98, points:1215.66, previous_points:1215.33},
+            {team:"Lebanon", code:"LBN", association:"AFC", rank:99, previous_rank:100, points:1211.71, previous_points:1211.71},
+            {team:"Congo", code:"CGO", association:"CAF", rank:100, previous_rank:99, points:1208.79, previous_points:1215.09},
+            {team:"Kenya", code:"KEN", association:"CAF", rank:101, previous_rank:102, points:1202.26, previous_points:1202.26},
+            {team:"Madagascar", code:"MAD", association:"CAF", rank:102, previous_rank:105, points:1200.74, previous_points:1193.78},
+            {team:"Mauritania", code:"MTN", association:"CAF", rank:103, previous_rank:107, points:1197.58, previous_points:1181.86},
+            {team:"Trinidad and Tobago", code:"TRI", association:"CONCACAF", rank:104, previous_rank:101, points:1195.29, previous_points:1205.85},
+            {team:"New Zealand", code:"NZL", association:"OFC", rank:105, previous_rank:103, points:1193.98, previous_points:1198.96},
+            {team:"India", code:"IND", association:"AFC", rank:106, previous_rank:104, points:1192.09, previous_points:1198.65},
+            {team:"Kosovo", code:"KOS", association:"UEFA", rank:107, previous_rank:106, points:1187.01, previous_points:1183.9},
+            {team:"Tajikistan", code:"TJK", association:"AFC", rank:108, previous_rank:109, points:1185.7, previous_points:1179.1},
+            {team:"Estonia", code:"EST", association:"UEFA", rank:109, previous_rank:110, points:1184.64, previous_points:1177.4},
+            {team:"Cyprus", code:"CYP", association:"UEFA", rank:110, previous_rank:108, points:1183.82, previous_points:1180.52},
+            {team:"Thailand", code:"THA", association:"AFC", rank:111, previous_rank:111, points:1174.92, previous_points:1170.69},
+            {team:"Korea DPR", code:"PRK", association:"AFC", rank:112, previous_rank:112, points:1169.96, previous_points:1169.96},
+            {team:"Kazakhstan", code:"KAZ", association:"UEFA", rank:113, previous_rank:114, points:1166.63, previous_points:1166.28},
+            {team:"Mozambique", code:"MOZ", association:"CAF", rank:114, previous_rank:116, points:1165.22, previous_points:1165.41},
+            {team:"Namibia", code:"NAM", association:"CAF", rank:115, previous_rank:117, points:1164.13, previous_points:1164.13},
+            {team:"Guinea-Bissau", code:"GNB", association:"CAF", rank:116, previous_rank:115, points:1160.71, previous_points:1165.53},
+            {team:"Sierra Leone", code:"SLE", association:"CAF", rank:117, previous_rank:113, points:1160.31, previous_points:1169.71},
+            {team:"Guatemala", code:"GUA", association:"CONCACAF", rank:118, previous_rank:118, points:1156.7, previous_points:1161.96},
+            {team:"Angola", code:"ANG", association:"CAF", rank:119, previous_rank:120, points:1155.9, previous_points:1149.08},
+            {team:"Libya", code:"LBY", association:"CAF", rank:120, previous_rank:121, points:1154.25, previous_points:1148.36},
+            {team:"Niger", code:"NIG", association:"CAF", rank:121, previous_rank:119, points:1152.8, previous_points:1155.23},
+            {team:"Faroe Islands", code:"FRO", association:"UEFA", rank:122, previous_rank:125, points:1147.17, previous_points:1136.29},
+            {team:"Azerbaijan", code:"AZE", association:"UEFA", rank:123, previous_rank:128, points:1146.72, previous_points:1127.17},
+            {team:"Malawi", code:"MWI", association:"CAF", rank:124, previous_rank:122, points:1144.97, previous_points:1144.77},
+            {team:"Zimbabwe", code:"ZIM", association:"CAF", rank:125, previous_rank:123, points:1138.56, previous_points:1138.56},
+            {team:"The Gambia", code:"GAM", association:"CAF", rank:126, previous_rank:124, points:1137.47, previous_points:1137.47},
+            {team:"Togo", code:"TOG", association:"CAF", rank:127, previous_rank:126, points:1128.92, previous_points:1130.22},
+            {team:"Sudan", code:"SDN", association:"CAF", rank:128, previous_rank:130, points:1127.34, previous_points:1124.91},
+            {team:"Comoros", code:"COM", association:"CAF", rank:129, previous_rank:127, points:1123.18, previous_points:1127.44},
+            {team:"Tanzania", code:"TAN", association:"CAF", rank:130, previous_rank:131, points:1119.89, previous_points:1121.91},
+            {team:"Antigua and Barbuda", code:"ATG", association:"CONCACAF", rank:131, previous_rank:132, points:1117.01, previous_points:1117.01},
+            {team:"Central African Rep", code:"CTA", association:"CAF", rank:132, previous_rank:133, points:1116.97, previous_points:1116.06},
+            {team:"Philippines", code:"PHI", association:"AFC", rank:133, previous_rank:134, points:1115.13, previous_points:1115.13},
+            {team:"Latvia", code:"LVA", association:"UEFA", rank:134, previous_rank:129, points:1114.21, previous_points:1125.36},
+            {team:"Turkmenistan", code:"TKM", association:"AFC", rank:135, previous_rank:135, points:1100.47, previous_points:1100.47},
+            {team:"Solomon Islands", code:"SOL", association:"OFC", rank:136, previous_rank:137, points:1095.7, previous_points:1092.56},
+            {team:"Rwanda", code:"RWA", association:"CAF", rank:137, previous_rank:136, points:1093.66, previous_points:1095.04},
+            {team:"Ethiopia", code:"ETH", association:"CAF", rank:138, previous_rank:138, points:1091.19, previous_points:1088.27},
+            {team:"Suriname", code:"SUR", association:"CONCACAF", rank:139, previous_rank:143, points:1077.3, previous_points:1072.24},
+            {team:"St Kitts and Nevis", code:"SKN", association:"CONCACAF", rank:140, previous_rank:140, points:1076.91, previous_points:1076.91},
+            {team:"Burundi", code:"BDI", association:"CAF", rank:141, previous_rank:141, points:1076.26, previous_points:1076.26},
+            {team:"Nicaragua", code:"NCA", association:"CONCACAF", rank:142, previous_rank:139, points:1071.83, previous_points:1079.18},
+            {team:"Eswatini", code:"SWZ", association:"CAF", rank:143, previous_rank:144, points:1070.89, previous_points:1070.89},
+            {team:"Lithuania", code:"LTU", association:"UEFA", rank:144, previous_rank:142, points:1069.75, previous_points:1074.08},
+            {team:"Hong Kong", code:"HKG", association:"AFC", rank:145, previous_rank:147, points:1062.39, previous_points:1058.37},
+            {team:"Malaysia", code:"MAS", association:"AFC", rank:146, previous_rank:148, points:1062.32, previous_points:1057.59},
+            {team:"Lesotho", code:"LES", association:"CAF", rank:147, previous_rank:145, points:1061.4, previous_points:1061.4},
+            {team:"Botswana", code:"BOT", association:"CAF", rank:148, previous_rank:146, points:1056.46, previous_points:1060.17},
+            {team:"Kuwait", code:"KUW", association:"AFC", rank:149, previous_rank:149, points:1053.41, previous_points:1053.41},
+            {team:"Liberia", code:"LBR", association:"CAF", rank:150, previous_rank:150, points:1049.66, previous_points:1051.25},
+            {team:"Andorra", code:"AND", association:"UEFA", rank:151, previous_rank:152, points:1035.2, previous_points:1028.7},
+            {team:"Indonesia", code:"IDN", association:"AFC", rank:152, previous_rank:155, points:1033.9, previous_points:1019.19},
+            {team:"Dominican Republic", code:"DOM", association:"CONCACAF", rank:153, previous_rank:151, points:1031.86, previous_points:1031.86},
+            {team:"Maldives", code:"MDV", association:"AFC", rank:154, previous_rank:156, points:1026.09, previous_points:1018.25},
+            {team:"Yemen", code:"YEM", association:"AFC", rank:155, previous_rank:153, points:1023.52, previous_points:1023.52},
+            {team:"Afghanistan", code:"AFG", association:"AFC", rank:156, previous_rank:154, points:1023.04, previous_points:1023.04},
+            {team:"Chinese Taipei", code:"TPE", association:"AFC", rank:157, previous_rank:157, points:1017.78, previous_points:1017.78},
+            {team:"Myanmar", code:"MYA", association:"AFC", rank:158, previous_rank:158, points:1007.89, previous_points:1011.91},
+            {team:"Papua New Guinea", code:"PNG", association:"OFC", rank:159, previous_rank:161, points:1007.46, previous_points:997.6},
+            {team:"Singapore", code:"SGP", association:"AFC", rank:160, previous_rank:159, points:1003.5, previous_points:1004.75},
+            {team:"New Caledonia", code:"NCL", association:"OFC", rank:161, previous_rank:160, points:995.58, previous_points:999.7},
+            {team:"Tahiti", code:"TAH", association:"OFC", rank:162, previous_rank:162, points:995.11, previous_points:995.11},
+            {team:"Fiji", code:"FIJ", association:"OFC", rank:163, previous_rank:163, points:989.43, previous_points:993.37},
+            {team:"Vanuatu", code:"VAN", association:"OFC", rank:164, previous_rank:164, points:985.62, previous_points:990.55},
+            {team:"South Sudan", code:"SSD", association:"CAF", rank:165, previous_rank:165, points:983.99, previous_points:983.99},
+            {team:"Barbados", code:"BRB", association:"CONCACAF", rank:166, previous_rank:166, points:982.27, previous_points:982.27},
+            {team:"Cuba", code:"CUB", association:"CONCACAF", rank:167, previous_rank:167, points:978.65, previous_points:978.65},
+            {team:"Malta", code:"MLT", association:"UEFA", rank:168, previous_rank:169, points:977.92, previous_points:974.68},
+            {team:"Bermuda", code:"BER", association:"CONCACAF", rank:169, previous_rank:168, points:977.47, previous_points:977.47},
+            {team:"Puerto Rico", code:"PUR", association:"CONCACAF", rank:170, previous_rank:170, points:974.32, previous_points:974.32},
+            {team:"Guyana", code:"GUY", association:"CONCACAF", rank:171, previous_rank:172, points:968.74, previous_points:968.74},
+            {team:"St Lucia", code:"LCA", association:"CONCACAF", rank:172, previous_rank:173, points:965.66, previous_points:965.66},
+            {team:"Grenada", code:"GRN", association:"CONCACAF", rank:173, previous_rank:171, points:963.72, previous_points:969.0},
+            {team:"Moldova", code:"MDA", association:"UEFA", rank:174, previous_rank:177, points:961.23, previous_points:944.96},
+            {team:"Nepal", code:"NEP", association:"AFC", rank:175, previous_rank:176, points:954.86, previous_points:950.45},
+            {team:"Belize", code:"BLZ", association:"CONCACAF", rank:176, previous_rank:175, points:950.88, previous_points:950.88},
+            {team:"Cambodia", code:"CAM", association:"AFC", rank:177, previous_rank:174, points:948.62, previous_points:954.3},
+            {team:"St Vincent and Grenadines", code:"VIN", association:"CONCACAF", rank:178, previous_rank:179, points:945.25, previous_points:939.97},
+            {team:"Montserrat", code:"MSR", association:"CONCACAF", rank:179, previous_rank:178, points:940.78, previous_points:940.78},
+            {team:"Mauritius", code:"MRI", association:"CAF", rank:180, previous_rank:180, points:932.02, previous_points:932.02},
+            {team:"Chad", code:"CHA", association:"CAF", rank:181, previous_rank:181, points:930.22, previous_points:931.98},
+            {team:"Macau", code:"MAC", association:"AFC", rank:182, previous_rank:182, points:922.1, previous_points:922.1},
+            {team:"Mongolia", code:"MNG", association:"AFC", rank:183, previous_rank:184, points:913.55, previous_points:913.55},
+            {team:"Dominica", code:"DMA", association:"CONCACAF", rank:184, previous_rank:185, points:911.51, previous_points:911.51},
+            {team:"Bhutan", code:"BHU", association:"AFC", rank:185, previous_rank:186, points:910.96, previous_points:910.96},
+            {team:"São Tomé and Príncipe", code:"STP", association:"CAF", rank:186, previous_rank:187, points:908.18, previous_points:908.18},
+            {team:"Laos", code:"LAO", association:"AFC", rank:187, previous_rank:183, points:905.51, previous_points:914.66},
+            {team:"American Samoa", code:"ASA", association:"OFC", rank:188, previous_rank:188, points:900.27, previous_points:900.27},
+            {team:"Cook Islands", code:"COK", association:"OFC", rank:189, previous_rank:189, points:899.33, previous_points:899.33},
+            {team:"Brunei Darussalam", code:"BRU", association:"AFC", rank:190, previous_rank:190, points:898.41, previous_points:897.1},
+            {team:"Samoa", code:"SAM", association:"OFC", rank:191, previous_rank:191, points:894.26, previous_points:894.26},
+            {team:"Bangladesh", code:"BAN", association:"AFC", rank:192, previous_rank:192, points:884.45, previous_points:883.18},
+            {team:"Djibouti", code:"DJI", association:"CAF", rank:193, previous_rank:193, points:875.05, previous_points:877.84},
+            {team:"Pakistan", code:"PAK", association:"AFC", rank:194, previous_rank:195, points:866.81, previous_points:866.81},
+            {team:"Cayman Islands", code:"CAY", association:"CONCACAF", rank:195, previous_rank:196, points:865.72, previous_points:865.72},
+            {team:"Liechtenstein", code:"LIE", association:"UEFA", rank:196, previous_rank:194, points:862.39, previous_points:873.99},
+            {team:"Tonga", code:"TGA", association:"OFC", rank:197, previous_rank:197, points:861.81, previous_points:861.81},
+            {team:"Timor-Leste", code:"TLS", association:"AFC", rank:198, previous_rank:199, points:860.06, previous_points:860.06},
+            {team:"Seychelles", code:"SEY", association:"CAF", rank:199, previous_rank:198, points:859.56, previous_points:860.48},
+            {team:"Eritrea", code:"ERI", association:"CAF", rank:200, previous_rank:201, points:855.56, previous_points:855.56},
+            {team:"Aruba", code:"ARU", association:"CONCACAF", rank:201, previous_rank:202, points:855.37, previous_points:855.37},
+            {team:"Bahamas", code:"BAH", association:"CONCACAF", rank:202, previous_rank:203, points:854.8, previous_points:854.8},
+            {team:"Somalia", code:"SOM", association:"CAF", rank:203, previous_rank:204, points:854.72, previous_points:854.72},
+            {team:"Gibraltar", code:"GIB", association:"UEFA", rank:204, previous_rank:200, points:852.16, previous_points:856.55},
+            {team:"Guam", code:"GUM", association:"AFC", rank:205, previous_rank:205, points:838.33, previous_points:838.33},
+            {team:"Turks and Caicos", code:"TCA", association:"CONCACAF", rank:206, previous_rank:206, points:832.0, previous_points:832.0},
+            {team:"Sri Lanka", code:"SRI", association:"AFC", rank:207, previous_rank:207, points:825.25, previous_points:825.25},
+            {team:"US Virgin Islands", code:"VIR", association:"CONCACAF", rank:208, previous_rank:208, points:823.97, previous_points:823.97},
+            {team:"British Virgin Islands", code:"VGB", association:"CONCACAF", rank:209, previous_rank:209, points:809.32, previous_points:809.32},
+            {team:"Anguilla", code:"AIA", association:"CONCACAF", rank:210, previous_rank:210, points:790.74, previous_points:790.74},
+            {team:"San Marino", code:"SMR", association:"UEFA", rank:211, previous_rank:211, points:762.22, previous_points:763.82}
+        ];
+
+        let filteredData = [...rawFifaData];
+        let currentPage = 1;
+        let pageSize = 25;
+        let sortColumn = 'rank';
+        let sortAsc = true;
+
+        let donutChart, topBarChart, comboChart, moversChart, histChart;
+
+        const confedColors = {
+            'UEFA': '#3b82f6',
+            'CONMEBOL': '#10b981',
+            'CAF': '#f59e0b',
+            'AFC': '#8b5cf6',
+            'CONCACAF': '#ec4899',
+            'OFC': '#06b6d4'
+        };
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initCharts();
+            applyFilters();
+        });
+
+        function applyFilters() {
+            const searchVal = document.getElementById('searchInput').value.trim().toLowerCase();
+            const confedVal = document.getElementById('confedFilter').value;
+            const tierVal = document.getElementById('tierFilter').value;
+            const trendVal = document.getElementById('trendFilter').value;
+
+            filteredData = rawFifaData.filter(item => {
+                const matchesSearch = item.team.toLowerCase().includes(searchVal) || 
+                                      item.code.toLowerCase().includes(searchVal);
+                const matchesConfed = (confedVal === 'ALL') || (item.association === confedVal);
+
+                let matchesTier = true;
+                if (tierVal !== 'ALL') {
+                    matchesTier = item.rank <= parseInt(tierVal, 10);
+                }
+
+                let matchesTrend = true;
+                const shift = item.previous_rank - item.rank;
+                if (trendVal === 'UP') matchesTrend = shift > 0;
+                else if (trendVal === 'DOWN') matchesTrend = shift < 0;
+                else if (trendVal === 'SAME') matchesTrend = shift === 0;
+
+                return matchesSearch && matchesConfed && matchesTier && matchesTrend;
+            });
+
+            sortData();
+            currentPage = 1;
+            updateKPIs();
+            renderTable();
+            updateCharts();
+        }
+
+        function resetFilters() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('confedFilter').value = 'ALL';
+            document.getElementById('tierFilter').value = 'ALL';
+            document.getElementById('trendFilter').value = 'ALL';
+            applyFilters();
+        }
+
+        function sortTable(col) {
+            if (sortColumn === col) {
+                sortAsc = !sortAsc;
+            } else {
+                sortColumn = col;
+                sortAsc = true;
+            }
+            sortData();
+            renderTable();
+        }
+
+        function sortData() {
+            filteredData.sort((a, b) => {
+                let valA, valB;
+                if (sortColumn === 'pt_delta') {
+                    valA = a.points - a.previous_points;
+                    valB = b.points - b.previous_points;
+                } else if (sortColumn === 'rank_delta') {
+                    valA = a.previous_rank - a.rank;
+                    valB = b.previous_rank - b.rank;
+                } else {
+                    valA = a[sortColumn];
+                    valB = b[sortColumn];
+                }
+
+                if (typeof valA === 'string') {
+                    return sortAsc ? valA.localeCompare(valB) : valB.localeCompare(valA);
+                }
+                return sortAsc ? valA - valB : valB - valA;
+            });
+        }
+
+        function updateKPIs() {
+            document.getElementById('kpi-total-teams').innerText = filteredData.length;
+
+            if (filteredData.length > 0) {
+                const topNation = filteredData.reduce((prev, curr) => (curr.rank < prev.rank) ? curr : prev);
+                document.getElementById('kpi-top-team').innerText = topNation.team;
+                document.getElementById('kpi-top-pts').innerText = topNation.points.toLocaleString(undefined, {minimumFractionDigits: 1});
+
+                const sumPts = filteredData.reduce((acc, curr) => acc + curr.points, 0);
+                const avgPts = (sumPts / filteredData.length).toFixed(1);
+                document.getElementById('kpi-avg-pts').innerText = parseFloat(avgPts).toLocaleString();
+            } else {
+                document.getElementById('kpi-top-team').innerText = 'N/A';
+                document.getElementById('kpi-top-pts').innerText = '0';
+                document.getElementById('kpi-avg-pts').innerText = '0';
+            }
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+
+            const startIdx = (currentPage - 1) * pageSize;
+            const endIdx = Math.min(startIdx + pageSize, filteredData.length);
+            const pageRecords = filteredData.slice(startIdx, endIdx);
+
+            document.getElementById('tableRecordCount').innerText = filteredData.length > 0 
+                ? `Showing ${startIdx + 1} - ${endIdx} of ${filteredData.length} teams`
+                : 'No matching teams found';
+
+            const totalPages = Math.ceil(filteredData.length / pageSize) || 1;
+            document.getElementById('pageIndicator').innerText = `Page ${currentPage} of ${totalPages}`;
+            document.getElementById('prevBtn').disabled = currentPage === 1;
+            document.getElementById('nextBtn').disabled = currentPage >= totalPages;
+
+            if (pageRecords.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="9" class="py-8 text-center text-slate-500 italic">
+                            No matching national teams found for selected criteria.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            pageRecords.forEach(item => {
+                const ptDelta = (item.points - item.previous_points).toFixed(2);
+                const rankShift = item.previous_rank - item.rank;
+
+                let rankBadge = '';
+                if (rankShift > 0) {
+                    rankBadge = `<span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"><i class="fa-solid fa-arrow-up text-[9px] mr-1"></i>+${rankShift}</span>`;
+                } else if (rankShift < 0) {
+                    rankBadge = `<span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/20"><i class="fa-solid fa-arrow-down text-[9px] mr-1"></i>${rankShift}</span>`;
+                } else {
+                    rankBadge = `<span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-800 text-slate-400 border border-slate-700">=</span>`;
+                }
+
+                let ptClass = ptDelta > 0 ? 'text-emerald-400' : (ptDelta < 0 ? 'text-rose-400' : 'text-slate-400');
+                const ptSign = ptDelta > 0 ? '+' : '';
+
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-800/50 transition-colors cursor-pointer group";
+                tr.onclick = () => openModal(item);
+
+                tr.innerHTML = `
+                    <td class="py-3 px-4 font-bold text-slate-200">#${item.rank}</td>
+                    <td class="py-3 px-4 font-semibold text-white group-hover:text-blue-400 transition-colors flex items-center gap-2">
+                        <span>${item.team}</span>
+                    </td>
+                    <td class="py-3 px-4 font-mono text-slate-400 text-[11px]">${item.code}</td>
+                    <td class="py-3 px-4">
+                        <span class="px-2 py-0.5 rounded text-[10px] font-semibold" style="background:${confedColors[item.association]}20; color:${confedColors[item.association]}; border: 1px solid ${confedColors[item.association]}40;">
+                            ${item.association}
+                        </span>
+                    </td>
+                    <td class="py-3 px-4 font-bold text-slate-100">${item.points.toFixed(2)}</td>
+                    <td class="py-3 px-4 text-slate-400">${item.previous_points.toFixed(2)}</td>
+                    <td class="py-3 px-4 font-mono ${ptClass}">${ptSign}${ptDelta}</td>
+                    <td class="py-3 px-4">${rankBadge}</td>
+                    <td class="py-3 px-4 text-right">
+                        <button class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors text-xs">
+                            <i class="fa-solid fa-chart-line"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function nextPage() {
+            const totalPages = Math.ceil(filteredData.length / pageSize);
+            if (currentPage < totalPages) {
+                currentPage++;
+                renderTable();
+            }
+        }
+
+        function prevPage() {
+            if (currentPage > 1) {
+                currentPage--;
+                renderTable();
+            }
+        }
+
+        function changePageSize() {
+            pageSize = parseInt(document.getElementById('pageSizeSelect').value, 10);
+            currentPage = 1;
+            renderTable();
+        }
+
+        function initCharts() {
+            const globalChartConfig = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { labels: { color: '#94a3b8', font: { family: 'Inter', size: 11 } } },
+                    tooltip: {
+                        backgroundColor: '#0f172a',
+                        titleColor: '#f8fafc',
+                        bodyColor: '#cbd5e1',
+                        borderColor: '#334155',
+                        borderWidth: 1,
+                        padding: 10,
+                        boxPadding: 4
+                    }
+                }
+            };
+
+            // 1. Donut Chart
+            const ctxDonut = document.getElementById('confedDonutChart').getContext('2d');
+            donutChart = new Chart(ctxDonut, {
+                type: 'doughnut',
+                data: { labels: [], datasets: [{ data: [], backgroundColor: [] }] },
+                options: {
+                    ...globalChartConfig,
+                    cutout: '70%',
+                    plugins: {
+                        ...globalChartConfig.plugins,
+                        legend: { position: 'right', labels: { color: '#cbd5e1', boxWidth: 12 } }
+                    }
+                }
+            });
+
+            // 2. Horizontal Bar Chart
+            const ctxTopBar = document.getElementById('topTeamsBarChart').getContext('2d');
+            topBarChart = new Chart(ctxTopBar, {
+                type: 'bar',
+                data: { labels: [], datasets: [] },
+                options: {
+                    ...globalChartConfig,
+                    indexAxis: 'y',
+                    scales: {
+                        x: { grid: { color: '#1e293b' }, ticks: { color: '#94a3b8' } },
+                        y: { grid: { display: false }, ticks: { color: '#f1f5f9', font: { weight: 'bold' } } }
+                    },
+                    plugins: {
+                        ...globalChartConfig.plugins,
+                        legend: { display: false }
+                    }
+                }
+            });
+
+            // 3. Dual-Axis Combo Chart
+            const ctxCombo = document.getElementById('comboConfedChart').getContext('2d');
+            comboChart = new Chart(ctxCombo, {
+                type: 'bar',
+                data: { labels: [], datasets: [] },
+                options: {
+                    ...globalChartConfig,
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: '#94a3b8' } },
+                        y: {
+                            type: 'linear',
+                            position: 'left',
+                            title: { display: true, text: 'Avg Points', color: '#38bdf8' },
+                            grid: { color: '#1e293b' },
+                            ticks: { color: '#38bdf8' }
+                        },
+                        y1: {
+                            type: 'linear',
+                            position: 'right',
+                            title: { display: true, text: 'Team Count', color: '#a78bfa' },
+                            grid: { display: false },
+                            ticks: { color: '#a78bfa' }
+                        }
+                    }
+                }
+            });
+
+            // 4. Diverging Bar Chart
+            const ctxMovers = document.getElementById('moversChart').getContext('2d');
+            moversChart = new Chart(ctxMovers, {
+                type: 'bar',
+                data: { labels: [], datasets: [] },
+                options: {
+                    ...globalChartConfig,
+                    scales: {
+                        x: { grid: { color: '#1e293b' }, ticks: { color: '#94a3b8' } },
+                        y: { grid: { display: false }, ticks: { color: '#f1f5f9' } }
+                    },
+                    plugins: {
+                        ...globalChartConfig.plugins,
+                        legend: { display: false }
+                    }
+                }
+            });
+
+            // 5. Histogram Chart
+            const ctxHist = document.getElementById('histogramChart').getContext('2d');
+            histChart = new Chart(ctxHist, {
+                type: 'bar',
+                data: { labels: [], datasets: [] },
+                options: {
+                    ...globalChartConfig,
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: '#94a3b8' } },
+                        y: { grid: { color: '#1e293b' }, ticks: { color: '#94a3b8' } }
+                    },
+                    plugins: {
+                        ...globalChartConfig.plugins,
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+
+        function updateCharts() {
+            const dataset = filteredData.length > 0 ? filteredData : rawFifaData;
+
+            // 1. Donut Chart
+            const confedCounts = {};
+            dataset.forEach(d => {
+                confedCounts[d.association] = (confedCounts[d.association] || 0) + 1;
+            });
+            const donutLabels = Object.keys(confedCounts);
+            const donutData = Object.values(confedCounts);
+            const donutBg = donutLabels.map(l => confedColors[l] || '#64748b');
+
+            donutChart.data.labels = donutLabels;
+            donutChart.data.datasets = [{ data: donutData, backgroundColor: donutBg, borderWidth: 0 }];
+            donutChart.update();
+
+            // 2. Horizontal Bar Chart
+            const top12 = [...dataset].sort((a, b) => a.rank - b.rank).slice(0, 12);
+            topBarChart.data.labels = top12.map(t => `#${t.rank} ${t.team}`);
+            topBarChart.data.datasets = [{
+                label: 'Points',
+                data: top12.map(t => t.points),
+                backgroundColor: top12.map(t => confedColors[t.association] || '#3b82f6'),
+                borderRadius: 6
+            }];
+            topBarChart.update();
+
+            // 3. Combo Chart
+            const allConfeds = ['UEFA', 'CONMEBOL', 'CAF', 'AFC', 'CONCACAF', 'OFC'];
+            const avgPtsList = [];
+            const countList = [];
+
+            allConfeds.forEach(c => {
+                const confedTeams = dataset.filter(t => t.association === c);
+                if (confedTeams.length > 0) {
+                    const avg = confedTeams.reduce((a, b) => a + b.points, 0) / confedTeams.length;
+                    avgPtsList.push(Math.round(avg));
+                    countList.push(confedTeams.length);
+                } else {
+                    avgPtsList.push(0);
+                    countList.push(0);
+                }
+            });
+
+            comboChart.data.labels = allConfeds;
+            comboChart.data.datasets = [
+                {
+                    type: 'bar',
+                    label: 'Avg Points',
+                    data: avgPtsList,
+                    backgroundColor: 'rgba(56, 189, 248, 0.7)',
+                    borderRadius: 6,
+                    yAxisID: 'y'
+                },
+                {
+                    type: 'line',
+                    label: 'Team Count',
+                    data: countList,
+                    borderColor: '#a78bfa',
+                    backgroundColor: '#a78bfa',
+                    borderWidth: 3,
+                    pointRadius: 5,
+                    yAxisID: 'y1'
+                }
+            ];
+            comboChart.update();
+
+            // 4. Diverging Bar Chart
+            const movers = [...dataset]
+                .map(t => ({ ...t, shift: t.previous_rank - t.rank }))
+                .sort((a, b) => Math.abs(b.shift) - Math.abs(a.shift))
+                .slice(0, 8);
+
+            moversChart.data.labels = movers.map(m => m.team);
+            moversChart.data.datasets = [{
+                label: 'Rank Position Change',
+                data: movers.map(m => m.shift),
+                backgroundColor: movers.map(m => m.shift >= 0 ? '#10b981' : '#f43f5e'),
+                borderRadius: 4
+            }];
+            moversChart.update();
+
+            // 5. Histogram
+            const brackets = [
+                { label: '1700+', min: 1700, max: 3000 },
+                { label: '1500-1699', min: 1500, max: 1699.99 },
+                { label: '1300-1499', min: 1300, max: 1499.99 },
+                { label: '1100-1299', min: 1100, max: 1299.99 },
+                { label: '900-1099', min: 900, max: 1099.99 },
+                { label: '<900', min: 0, max: 899.99 }
+            ];
+
+            const histCounts = brackets.map(b => dataset.filter(t => t.points >= b.min && t.points <= b.max).length);
+
+            histChart.data.labels = brackets.map(b => b.label);
+            histChart.data.datasets = [{
+                label: 'Number of Teams',
+                data: histCounts,
+                backgroundColor: '#f59e0b',
+                borderRadius: 6
+            }];
+            histChart.update();
+        }
+
+        function openModal(team) {
+            document.getElementById('modalTeamName').innerText = team.team;
+            document.getElementById('modalConfedName').innerText = `${team.association} Confederation`;
+            document.getElementById('modalConfedBadge').innerText = team.code;
+            document.getElementById('modalRank').innerText = `#${team.rank}`;
+            document.getElementById('modalPrevRank').innerText = `Previous Rank: #${team.previous_rank}`;
+            document.getElementById('modalPoints').innerText = team.points.toFixed(2);
+            document.getElementById('modalPrevPoints').innerText = `Previous Points: ${team.previous_points.toFixed(2)}`;
+
+            const ptDiff = (team.points - team.previous_points).toFixed(2);
+            const ptDiffEl = document.getElementById('modalPtChange');
+            ptDiffEl.innerText = `${ptDiff > 0 ? '+' : ''}${ptDiff} pts`;
+            ptDiffEl.className = `font-semibold ${ptDiff >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+
+            const rankShift = team.previous_rank - team.rank;
+            const rankShiftEl = document.getElementById('modalRankMovement');
+            if (rankShift > 0) {
+                rankShiftEl.innerText = `▲ Up ${rankShift} Places`;
+                rankShiftEl.className = "font-semibold text-emerald-400";
+            } else if (rankShift < 0) {
+                rankShiftEl.innerText = `▼ Down ${Math.abs(rankShift)} Places`;
+                rankShiftEl.className = "font-semibold text-rose-400";
+            } else {
+                rankShiftEl.innerText = `Unchanged (=)`;
+                rankShiftEl.className = "font-semibold text-slate-300";
+            }
+
+            const sameConfed = rawFifaData.filter(t => t.association === team.association).sort((a,b) => a.rank - b.rank);
+            const confedRank = sameConfed.findIndex(t => t.code === team.code) + 1;
+            document.getElementById('modalConfedRank').innerText = `#${confedRank} of ${sameConfed.length} in ${team.association}`;
+
+            const topScore = 1841.3;
+            const pct = ((team.points / topScore) * 100).toFixed(1);
+            document.getElementById('modalRatingPct').innerText = `${pct}%`;
+
+            document.getElementById('teamModal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('teamModal').classList.add('hidden');
+        }
+
+        function exportCSV() {
+            let csv = 'Rank,Team,Code,Confederation,Points,Previous_Points,Points_Change,Rank_Change\n';
+            filteredData.forEach(item => {
+                const ptChange = (item.points - item.previous_points).toFixed(2);
+                const rankChange = item.previous_rank - item.rank;
+                csv += `"${item.rank}","${item.team}","${item.code}","${item.association}","${item.points}","${item.previous_points}","${ptChange}","${rankChange}"\n`;
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'FIFA_World_Rankings_Export.csv');
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+    </script>
+</body>
+</html>
